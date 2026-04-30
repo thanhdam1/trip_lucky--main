@@ -5,8 +5,6 @@ import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { HERO_IMAGE } from "../data/mockData";
 import apiClient from "../../api/client";
 import { useEffect } from "react";
-import { getWishlistPropertyIds, toggleWishlist } from "../api/guestFeatures";
-import { useAuth } from "../context/AuthContext";
 
 const categories = [
   { icon: Waves, label: "Beachfront" },
@@ -17,16 +15,9 @@ const categories = [
   { icon: Sailboat, label: "Islands" },
 ];
 
-function PropertyCard({
-  property,
-  isWishlisted,
-  onToggleWishlist,
-}: {
-  property: any;
-  isWishlisted: boolean;
-  onToggleWishlist: (propertyId: string) => void;
-}) {
+function PropertyCard({ property }: { property: any }) {
   const [imgIndex, setImgIndex] = useState(0);
+  const [liked, setLiked] = useState(false);
   const navigate = useNavigate();
 
   const prevImg = (e: React.MouseEvent) => {
@@ -80,15 +71,11 @@ function PropertyCard({
 
         {/* Like button */}
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleWishlist(property.id);
-          }}
+          onClick={(e) => { e.stopPropagation(); setLiked(!liked); }}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110"
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart
-            className={`w-5 h-5 ${isWishlisted ? "fill-[#FF5A5F] text-[#FF5A5F]" : "text-white drop-shadow-md"}`}
+            className={`w-5 h-5 ${liked ? "fill-[#FF5A5F] text-[#FF5A5F]" : "text-white drop-shadow-md"}`}
           />
         </button>
 
@@ -123,7 +110,6 @@ function PropertyCard({
 export function HomePage() {
   const [activeCategory, setActiveCategory] = useState("Trending");
   const [properties, setProperties] = useState<any[]>([]);
-  const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [searchState, setSearchState] = useState({
     location: "",
@@ -132,7 +118,6 @@ export function HomePage() {
     guests: 1,
   });
   const navigate = useNavigate();
-  const { token } = useAuth();
 
   useEffect(() => {
     fetchProperties({ pageSize: 6 });
@@ -156,12 +141,6 @@ export function HomePage() {
           : ["https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80"]
       }));
       setProperties(mapped);
-      if (token) {
-        const ids = await getWishlistPropertyIds();
-        setWishlistedIds(ids);
-      } else {
-        setWishlistedIds(new Set());
-      }
     } catch (err) {
       console.error("Failed to fetch properties", err);
     } finally {
@@ -176,28 +155,6 @@ export function HomePage() {
       checkOutDate: searchState.checkOut || undefined,
       guests: searchState.guests > 1 ? searchState.guests : undefined
     });
-  };
-
-  const handleToggleWishlist = async (propertyId: string) => {
-    if (!token) {
-      navigate("/login", { state: { from: "/" } });
-      return;
-    }
-
-    try {
-      const isWishlisted = await toggleWishlist(propertyId);
-      setWishlistedIds((current) => {
-        const next = new Set(current);
-        if (isWishlisted) {
-          next.add(propertyId);
-        } else {
-          next.delete(propertyId);
-        }
-        return next;
-      });
-    } catch (err) {
-      console.error("Failed to toggle wishlist", err);
-    }
   };
 
   return (
@@ -351,12 +308,7 @@ export function HomePage() {
             <div className="col-span-full py-20 text-center text-[#6B7280]">No properties found. Try another search.</div>
           ) : (
             properties.map((property) => (
-              <PropertyCard
-                key={property.id}
-                property={property}
-                isWishlisted={wishlistedIds.has(property.id)}
-                onToggleWishlist={handleToggleWishlist}
-              />
+              <PropertyCard key={property.id} property={property} />
             ))
           )}
         </div>

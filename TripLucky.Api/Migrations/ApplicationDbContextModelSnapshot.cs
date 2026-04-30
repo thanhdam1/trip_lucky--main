@@ -37,9 +37,6 @@ namespace TripLucky.Api.Migrations
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal?>("DiscountAmount")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<Guid>("GuestId")
                         .HasColumnType("uniqueidentifier");
 
@@ -56,9 +53,6 @@ namespace TripLucky.Api.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid?>("VoucherId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CheckInDate");
@@ -68,8 +62,6 @@ namespace TripLucky.Api.Migrations
                     b.HasIndex("GuestId");
 
                     b.HasIndex("PropertyId");
-
-                    b.HasIndex("VoucherId");
 
                     b.ToTable("Bookings");
                 });
@@ -309,68 +301,6 @@ namespace TripLucky.Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("TripLucky.Api.Models.Voucher", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("DiscountType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<decimal>("DiscountValue")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("ExpiryDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal>("MaxDiscountAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("UsageLimit")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UsedCount")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("Vouchers");
-                });
-
-            modelBuilder.Entity("TripLucky.Api.Models.Wishlist", b =>
-                {
-                    b.Property<Guid>("GuestId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("PropertyId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
-
-                    b.HasKey("GuestId", "PropertyId");
-
-                    b.HasIndex("PropertyId");
-
-                    b.ToTable("Wishlists");
-                });
-
             modelBuilder.Entity("TripLucky.Api.Models.Booking", b =>
                 {
                     b.HasOne("TripLucky.Api.Models.User", "Guest")
@@ -385,16 +315,9 @@ namespace TripLucky.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TripLucky.Api.Models.Voucher", "Voucher")
-                        .WithMany()
-                        .HasForeignKey("VoucherId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Guest");
 
                     b.Navigation("Property");
-
-                    b.Navigation("Voucher");
                 });
 
             modelBuilder.Entity("TripLucky.Api.Models.HostProfile", b =>
@@ -473,25 +396,6 @@ namespace TripLucky.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Booking");
-
-                    b.Navigation("Guest");
-
-                    b.Navigation("Property");
-                });
-
-            modelBuilder.Entity("TripLucky.Api.Models.Wishlist", b =>
-                {
-                    b.HasOne("TripLucky.Api.Models.User", "Guest")
-                        .WithMany()
-                        .HasForeignKey("GuestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("TripLucky.Api.Models.Property", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
 
                     b.Navigation("Guest");
 

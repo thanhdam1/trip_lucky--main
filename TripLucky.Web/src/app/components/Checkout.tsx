@@ -4,7 +4,6 @@ import { Shield, ChevronLeft, Star, Lock, CreditCard, ArrowRight, Loader2 } from
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import apiClient from "../../api/client";
 import { useAuth } from "../context/AuthContext";
-import { applyVoucher } from "../api/guestFeatures";
 
 function normalizeApiErrorData(data: unknown): string | undefined {
   if (typeof data === "string") return data;
@@ -57,12 +56,6 @@ export function Checkout() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [voucherCode, setVoucherCode] = useState("");
-  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
-  const [discountAmount, setDiscountAmount] = useState(0);
-  const [discountedTotal, setDiscountedTotal] = useState<number | null>(null);
-  const [voucherLoading, setVoucherLoading] = useState(false);
-  const [voucherMessage, setVoucherMessage] = useState<string | null>(null);
 
   if (!state || !state.property) {
     return (
@@ -76,35 +69,6 @@ export function Checkout() {
   const { property, guests, nights, checkIn, checkOut, total } = state;
   const roomTotal = property.pricePerNight * (nights || 1);
   const platformFee = Math.round(roomTotal * 0.12);
-  const baseTotal = roomTotal + platformFee;
-  const finalTotal = discountedTotal ?? baseTotal;
-
-  const handleApplyVoucher = async () => {
-    const code = voucherCode.trim();
-    if (!code) {
-      setVoucherMessage("Enter a voucher code.");
-      return;
-    }
-
-    setVoucherLoading(true);
-    setVoucherMessage(null);
-    setError(null);
-    try {
-      const result = await applyVoucher(code, baseTotal);
-      setAppliedVoucherCode(code);
-      setDiscountAmount(result.discountAmount);
-      setDiscountedTotal(result.newTotalAmount);
-      setVoucherMessage(`Voucher applied. You saved $${result.discountAmount.toLocaleString()}.`);
-    } catch (err: any) {
-      const apiMessage = normalizeApiErrorData(err.response?.data);
-      setAppliedVoucherCode(null);
-      setDiscountAmount(0);
-      setDiscountedTotal(null);
-      setVoucherMessage(apiMessage || err.message || "Voucher could not be applied.");
-    } finally {
-      setVoucherLoading(false);
-    }
-  };
 
   const handleProceedToPayment = async () => {
     if (!token) {
@@ -118,8 +82,7 @@ export function Checkout() {
       const response = await apiClient.post("/bookings", {
         propertyId: property.id,
         checkInDate: checkIn,
-        checkOutDate: checkOut,
-        voucherCode: appliedVoucherCode || undefined
+        checkOutDate: checkOut
       });
 
       if (response.data.checkoutUrl) {
@@ -210,34 +173,6 @@ export function Checkout() {
 
             <hr className="border-[#E5E7EB]" />
 
-            {/* Voucher */}
-            <section>
-              <h3 className="text-xl text-[#1F2937] mb-4" style={{ fontWeight: 700 }}>Voucher</h3>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  value={voucherCode}
-                  onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                  placeholder="LOCAL10"
-                  className="flex-1 border border-[#E5E7EB] rounded-xl px-4 py-3 bg-white text-sm outline-none focus:border-[#FF5A5F] focus:ring-2 focus:ring-[#FF5A5F]/20"
-                />
-                <button
-                  onClick={handleApplyVoucher}
-                  disabled={voucherLoading}
-                  className="px-5 py-3 rounded-xl border-2 border-[#1F2937] text-[#1F2937] hover:bg-[#F9FAFB] disabled:opacity-60"
-                  style={{ fontWeight: 700 }}
-                >
-                  {voucherLoading ? "Applying..." : "Apply"}
-                </button>
-              </div>
-              {voucherMessage && (
-                <p className={`text-sm mt-2 ${appliedVoucherCode ? "text-green-700" : "text-red-600"}`}>
-                  {voucherMessage}
-                </p>
-              )}
-            </section>
-
-            <hr className="border-[#E5E7EB]" />
-
             {/* Cancellation Policy */}
             <section>
               <h3 className="text-xl text-[#1F2937] mb-2" style={{ fontWeight: 700 }}>Cancellation policy</h3>
@@ -303,21 +238,8 @@ export function Checkout() {
                   <span className="text-[#1F2937]" style={{ fontWeight: 500 }}>${platformFee.toLocaleString()}</span>
                 </div>
                 <div className="border-t border-[#E5E7EB] pt-3 flex justify-between">
-                  {discountAmount > 0 && (
-                    <>
-                      <span className="text-green-700" style={{ fontWeight: 700 }}>Voucher discount</span>
-                      <span className="text-green-700" style={{ fontWeight: 700 }}>-${discountAmount.toLocaleString()}</span>
-                    </>
-                  )}
-                </div>
-                <div className="border-t border-[#E5E7EB] pt-3 flex justify-between">
                   <span className="text-[#1F2937]" style={{ fontWeight: 700 }}>Total (USD)</span>
-                  <span className="text-[#1F2937] text-lg" style={{ fontWeight: 800 }}>
-                    {discountAmount > 0 && total ? (
-                      <span className="text-sm text-[#6B7280] line-through mr-2">${baseTotal.toLocaleString()}</span>
-                    ) : null}
-                    ${finalTotal.toLocaleString()}
-                  </span>
+                  <span className="text-[#1F2937] text-lg" style={{ fontWeight: 800 }}>${total?.toLocaleString()}</span>
                 </div>
               </div>
 

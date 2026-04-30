@@ -71,36 +71,6 @@ namespace TripLucky.Api.Data
                 Console.WriteLine("--> Default host created successfully.");
             }
 
-            if (!context.Vouchers.AsNoTracking().Any())
-            {
-                Console.WriteLine("--> Creating sample vouchers...");
-                context.Vouchers.AddRange(
-                    new Voucher
-                    {
-                        Code = "LOCAL10",
-                        DiscountType = DiscountType.Percentage,
-                        DiscountValue = 10,
-                        MaxDiscountAmount = 50,
-                        ExpiryDate = DateTime.UtcNow.AddMonths(6),
-                        UsageLimit = 200,
-                        UsedCount = 0,
-                        IsActive = true
-                    },
-                    new Voucher
-                    {
-                        Code = "WELCOME25",
-                        DiscountType = DiscountType.FixedAmount,
-                        DiscountValue = 25,
-                        MaxDiscountAmount = 0,
-                        ExpiryDate = DateTime.UtcNow.AddMonths(3),
-                        UsageLimit = 100,
-                        UsedCount = 0,
-                        IsActive = true
-                    });
-                context.SaveChanges();
-                Console.WriteLine("--> Sample vouchers created successfully.");
-            }
-
             // Avoid destructive reseeding when there are existing bookings.
             // Otherwise it causes FK conflicts (Bookings -> Properties) and also wipes in-progress payment tests.
             var hasBookings = context.Bookings.AsNoTracking().Any();

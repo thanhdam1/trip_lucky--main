@@ -1,20 +1,10 @@
 import { useState, useEffect } from "react";
-import { Search, MapPin, Users, Filter, ChevronLeft, ChevronRight, Star, Heart } from "lucide-react";
+import { Search, MapPin, Users, Filter, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import apiClient from "../../api/client";
 import { useNavigate } from "react-router";
-import { getWishlistPropertyIds, toggleWishlist } from "../api/guestFeatures";
-import { useAuth } from "../context/AuthContext";
 
 // Property Card Component for Explore Page
-function PropertyCard({
-  property,
-  isWishlisted,
-  onToggleWishlist,
-}: {
-  property: any;
-  isWishlisted: boolean;
-  onToggleWishlist: (propertyId: string) => void;
-}) {
+function PropertyCard({ property }: { property: any }) {
   const navigate = useNavigate();
   return (
     <div 
@@ -33,17 +23,6 @@ function PropertyCard({
         <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md px-2 py-1 rounded-lg text-white text-[10px] font-bold flex items-center gap-1">
           <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" /> 4.9
         </div>
-        <button
-          type="button"
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleWishlist(property.id);
-          }}
-          className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur-md shadow-sm flex items-center justify-center hover:scale-105 transition-transform"
-        >
-          <Heart className={`w-5 h-5 ${isWishlisted ? "fill-[#FF5A5F] text-[#FF5A5F]" : "text-[#6B7280]"}`} />
-        </button>
       </div>
       
       <div className="p-4 flex flex-col flex-1">
@@ -68,12 +47,9 @@ function PropertyCard({
 
 export function ExplorePage() {
   const [properties, setProperties] = useState<any[]>([]);
-  const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const { token } = useAuth();
-  const navigate = useNavigate();
   
   // Filters
   const [filters, setFilters] = useState({
@@ -110,13 +86,6 @@ export function ExplorePage() {
       
       setProperties(mapped);
       setTotalPages(response.data.totalPages);
-
-      if (token) {
-        const ids = await getWishlistPropertyIds();
-        setWishlistedIds(ids);
-      } else {
-        setWishlistedIds(new Set());
-      }
     } catch (err) {
       console.error("Failed to fetch properties", err);
     } finally {
@@ -133,28 +102,6 @@ export function ExplorePage() {
     e.preventDefault();
     setPage(1);
     fetchProperties(1);
-  };
-
-  const handleToggleWishlist = async (propertyId: string) => {
-    if (!token) {
-      navigate("/login", { state: { from: "/explore" } });
-      return;
-    }
-
-    try {
-      const isWishlisted = await toggleWishlist(propertyId);
-      setWishlistedIds((current) => {
-        const next = new Set(current);
-        if (isWishlisted) {
-          next.add(propertyId);
-        } else {
-          next.delete(propertyId);
-        }
-        return next;
-      });
-    } catch (err) {
-      console.error("Failed to toggle wishlist", err);
-    }
   };
 
   return (
@@ -247,12 +194,7 @@ export function ExplorePage() {
         ) : properties.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {properties.map(p => (
-              <PropertyCard
-                key={p.id}
-                property={p}
-                isWishlisted={wishlistedIds.has(p.id)}
-                onToggleWishlist={handleToggleWishlist}
-              />
+              <PropertyCard key={p.id} property={p} />
             ))}
           </div>
         ) : (

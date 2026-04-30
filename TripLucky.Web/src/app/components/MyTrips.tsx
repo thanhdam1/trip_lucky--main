@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import apiClient from "../../api/client";
 import { useAuth } from "../context/AuthContext";
-import { Calendar, CreditCard, Home, Loader2, Star, XCircle } from "lucide-react";
-import { createReview } from "../api/guestFeatures";
+import { Calendar, CreditCard, Home, Loader2, XCircle } from "lucide-react";
 
 type BookingListItem = {
   bookingId: string;
@@ -16,7 +15,6 @@ type BookingListItem = {
   propertyId: string;
   propertyTitle: string | null;
   propertyCity: string | null;
-  hasReview: boolean;
 };
 
 function normalizeApiErrorData(data: unknown): string | undefined {
@@ -75,9 +73,6 @@ export function MyTrips() {
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<BookingListItem[]>([]);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState("");
 
   const hasToken = useMemo(() => Boolean(token), [token]);
 
@@ -145,35 +140,6 @@ export function MyTrips() {
     }
   };
 
-  const handleOpenReview = (bookingId: string) => {
-    setReviewBookingId(bookingId);
-    setReviewRating(5);
-    setReviewComment("");
-    setError(null);
-  };
-
-  const handleSubmitReview = async () => {
-    if (!reviewBookingId) return;
-
-    setActionLoadingId(reviewBookingId);
-    setError(null);
-    try {
-      await createReview(reviewBookingId, reviewRating, reviewComment);
-      setItems((current) =>
-        current.map((item) =>
-          item.bookingId === reviewBookingId ? { ...item, hasReview: true } : item
-        )
-      );
-      setReviewBookingId(null);
-      setReviewComment("");
-    } catch (err: any) {
-      const apiMessage = normalizeApiErrorData(err.response?.data);
-      setError(apiMessage || err.message || "Review submission failed.");
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F9FAFB] px-4 py-8">
       <div className="max-w-4xl mx-auto">
@@ -205,15 +171,12 @@ export function MyTrips() {
             {items.map((b) => {
               const isPending = (b.status || "").toLowerCase() === "pending";
               const isPaid = (b.status || "").toLowerCase() === "paid";
-              const isCompleted = (b.status || "").toLowerCase() === "completed";
               const isCancelled = (b.status || "").toLowerCase() === "cancelled";
               const isActionLoading = actionLoadingId === b.bookingId;
-              const checkoutPassed = new Date(`${b.checkOutDate}T00:00:00`).getTime() < Date.now();
-              const canReview = !b.hasReview && (isCompleted || (isPaid && checkoutPassed));
 
               return (
-                <div key={b.bookingId} className="space-y-3">
                 <div
+                  key={b.bookingId}
                   className="bg-white rounded-2xl border border-[#E5E7EB] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                 >
                   <div className="min-w-0">
@@ -245,22 +208,6 @@ export function MyTrips() {
                       </span>
                     )}
 
-                    <div className="flex items-center gap-2">
-                    {canReview && (
-                      <button
-                        onClick={() => handleOpenReview(b.bookingId)}
-                        className="flex items-center gap-2 border-2 border-[#1F2937] text-[#1F2937] px-4 py-2 rounded-xl hover:bg-[#F9FAFB] transition-colors"
-                        style={{ fontWeight: 700 }}
-                      >
-                        <Star className="w-4 h-4" />
-                        Review
-                      </button>
-                    )}
-                    {b.hasReview && (
-                      <span className="bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-full" style={{ fontWeight: 700 }}>
-                        REVIEWED
-                      </span>
-                    )}
                     {isPending && (
                       <div className="flex items-center gap-2">
                         <button
@@ -283,45 +230,7 @@ export function MyTrips() {
                         </button>
                       </div>
                     )}
-                    </div>
                   </div>
-                </div>
-
-                {reviewBookingId === b.bookingId && (
-                  <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5">
-                    <div className="flex items-center gap-2 mb-3">
-                      {[1, 2, 3, 4, 5].map((rating) => (
-                        <button key={rating} onClick={() => setReviewRating(rating)}>
-                          <Star className={`w-6 h-6 ${rating <= reviewRating ? "fill-[#FFB400] text-[#FFB400]" : "text-[#D1D5DB]"}`} />
-                        </button>
-                      ))}
-                    </div>
-                    <textarea
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      rows={4}
-                      placeholder="Share what stood out about this stay."
-                      className="w-full border border-[#E5E7EB] rounded-xl p-3 text-sm outline-none focus:border-[#FF5A5F] focus:ring-2 focus:ring-[#FF5A5F]/20"
-                    />
-                    <div className="flex justify-end gap-2 mt-3">
-                      <button
-                        onClick={() => setReviewBookingId(null)}
-                        className="px-4 py-2 rounded-xl border border-[#E5E7EB] text-[#1F2937]"
-                        style={{ fontWeight: 700 }}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleSubmitReview}
-                        disabled={isActionLoading}
-                        className="px-4 py-2 rounded-xl bg-[#1F2937] text-white disabled:opacity-60"
-                        style={{ fontWeight: 700 }}
-                      >
-                        {isActionLoading ? "Submitting..." : "Submit review"}
-                      </button>
-                    </div>
-                  </div>
-                )}
                 </div>
               );
             })}

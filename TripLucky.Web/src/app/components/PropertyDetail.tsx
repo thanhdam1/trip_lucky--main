@@ -5,11 +5,9 @@ import {
   Share2, Heart, Shield, Award, Users, BedDouble, Bath, Home, CheckCircle2
 } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
+import { reviews } from "../data/mockData";
 import apiClient from "../../api/client";
 import { properties as mockProperties } from "../data/mockData";
-import { getPropertyReviews, getWishlistPropertyIds, toggleWishlist } from "../api/guestFeatures";
-import type { PropertyReviews } from "../api/guestFeatures";
-import { useAuth } from "../context/AuthContext";
 
 const amenityIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   "WiFi": Wifi,
@@ -156,9 +154,7 @@ function BookingWidget({ property }: { property: any }) {
 export function PropertyDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { token } = useAuth();
   const [property, setProperty] = useState<any>(null);
-  const [propertyReviews, setPropertyReviews] = useState<PropertyReviews | null>(null);
   const [loading, setLoading] = useState(true);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [liked, setLiked] = useState(false);
@@ -179,7 +175,6 @@ export function PropertyDetail() {
       if (!isGuid(id)) {
         const mock = mockProperties.find((p) => p.id === id) || null;
         setProperty(mock);
-        setPropertyReviews(null);
         setLoading(false);
         return;
       }
@@ -206,15 +201,6 @@ export function PropertyDetail() {
         };
         
         setProperty(mapped);
-        const reviewsResponse = await getPropertyReviews(id);
-        setPropertyReviews(reviewsResponse);
-
-        if (token) {
-          const ids = await getWishlistPropertyIds();
-          setLiked(ids.has(id));
-        } else {
-          setLiked(false);
-        }
       } catch (err) {
         console.error("Failed to fetch property", err);
       } finally {
@@ -223,22 +209,7 @@ export function PropertyDetail() {
     };
     
     fetchProperty();
-  }, [id, token]);
-
-  const handleToggleWishlist = async () => {
-    if (!id || !isGuid(id)) return;
-    if (!token) {
-      navigate("/login", { state: { from: `/property/${id}` } });
-      return;
-    }
-
-    try {
-      const isWishlisted = await toggleWishlist(id);
-      setLiked(isWishlisted);
-    } catch (err) {
-      console.error("Failed to toggle wishlist", err);
-    }
-  };
+  }, [id]);
 
   if (loading) {
     return (
@@ -313,7 +284,7 @@ export function PropertyDetail() {
             Share
           </button>
           <button
-            onClick={handleToggleWishlist}
+            onClick={() => setLiked(!liked)}
             className="flex items-center gap-1.5 text-sm text-[#1F2937] hover:bg-[#F3F4F6] px-3 py-1.5 rounded-lg transition-colors"
             style={{ fontWeight: 500 }}
           >
@@ -334,7 +305,7 @@ export function PropertyDetail() {
               <div className="flex items-center gap-1">
                 <Star className="w-4 h-4 fill-[#1F2937] text-[#1F2937]" />
                 <span className="text-sm text-[#1F2937]" style={{ fontWeight: 600 }}>{property.rating}</span>
-                <span className="text-sm text-[#6B7280]">({propertyReviews?.totalReviews ?? property.reviewCount} reviews)</span>
+                <span className="text-sm text-[#6B7280]">({property.reviewCount} reviews)</span>
               </div>
               {property.isSuperhost && (
                 <span className="flex items-center gap-1 text-sm text-[#1F2937]">
@@ -464,7 +435,7 @@ export function PropertyDetail() {
               <div className="flex items-center gap-3 mb-6">
                 <Star className="w-5 h-5 fill-[#1F2937] text-[#1F2937]" />
                 <h3 className="text-[#1F2937]" style={{ fontWeight: 700 }}>
-                  {(propertyReviews?.averageRating || Number(property.rating)).toFixed(1)} · {propertyReviews?.totalReviews ?? property.reviewCount} reviews
+                  {property.rating} · {property.reviewCount} reviews
                 </h3>
               </div>
 
@@ -488,20 +459,13 @@ export function PropertyDetail() {
 
               {/* Review cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {(propertyReviews?.reviews ?? []).length === 0 && (
-                  <p className="text-sm text-[#6B7280] col-span-full">No guest reviews yet.</p>
-                )}
-                {(propertyReviews?.reviews ?? []).map((review) => (
+                {reviews.map((review) => (
                   <div key={review.id}>
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-full bg-[#FEE2E2] text-[#FF5A5F] flex items-center justify-center" style={{ fontWeight: 800 }}>
-                        {(review.guestName || "G").charAt(0).toUpperCase()}
-                      </div>
+                      <img src={review.avatar} alt={review.author} className="w-10 h-10 rounded-full object-cover" />
                       <div>
-                        <p className="text-sm text-[#1F2937]" style={{ fontWeight: 600 }}>{review.guestName || "Guest"}</p>
-                        <p className="text-xs text-[#6B7280]">
-                          {review.createdAt ? new Date(review.createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "Recent stay"}
-                        </p>
+                        <p className="text-sm text-[#1F2937]" style={{ fontWeight: 600 }}>{review.author}</p>
+                        <p className="text-xs text-[#6B7280]">{review.date}</p>
                       </div>
                     </div>
                     <StarRating rating={review.rating} />
