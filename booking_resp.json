@@ -1,0 +1,5 @@
+﻿{
+    "message":  "Booking created. Redirect to payment.",
+    "bookingId":  "707decd6-e0e4-4af4-b588-1d96acabd190",
+    "checkoutUrl":  "https://pay.payos.vn/web/d20fe5d392fa463bb1f7526d6cda052d"
+}
